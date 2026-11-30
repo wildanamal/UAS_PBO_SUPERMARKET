@@ -1,3 +1,4 @@
+// Class induk untuk seluruh jenis produk supermarket.
 package Model;
 
 public abstract class Produk {
