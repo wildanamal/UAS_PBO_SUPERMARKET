@@ -1,4 +1,5 @@
 package Skill;
 
-public class TampilInfoValidasi {
+public interface TampilInfoValidasi {
+        void tampilInfoValidasi(String pesan);
 }

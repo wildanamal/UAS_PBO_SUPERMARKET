@@ -1,4 +1,6 @@
 package Skill;
 
-public class BisaMemvalidasi {
+public interface BisaMemvalidasi {
+
+    void validasi();
 }

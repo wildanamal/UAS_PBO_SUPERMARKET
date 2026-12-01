@@ -1,3 +1,4 @@
+
 package Model;
 
 public class DetailTransaksi {
@@ -8,6 +9,10 @@ public class DetailTransaksi {
     private int jumlah;
 
     public DetailTransaksi(ItemDiKeranjang item) {
+        if (item == null) {
+            throw new IllegalArgumentException("Item transaksi tidak boleh kosong.");
+        }
+
         this.idProduk = item.getProduk().getId();
         this.namaProduk = item.getProduk().getNama();
         this.hargaSatuan = item.getProduk().getHarga();
@@ -33,5 +38,4 @@ public class DetailTransaksi {
     public double hitungSubtotal() {
         return hargaSatuan * jumlah;
     }
-
 }

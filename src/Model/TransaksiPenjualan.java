@@ -1,3 +1,4 @@
+
 package Model;
 
 import java.time.LocalDateTime;
@@ -16,27 +17,28 @@ public class TransaksiPenjualan {
     public TransaksiPenjualan(
             int idTransaksi,
             Keranjang keranjang,
-            double uangDibayar) {
+            double uangDibayar
+    ) {
+        if (idTransaksi <= 0) {
+            throw new IllegalArgumentException("ID transaksi harus lebih dari 0.");
+        }
 
-        if (keranjang.isKosong()) {
-            throw new IllegalArgumentException(
-                    "Keranjang masih kosong."
-            );
+        if (keranjang == null || keranjang.isKosong()) {
+            throw new IllegalArgumentException("Keranjang masih kosong.");
+        }
+
+        this.total = keranjang.hitungTotal();
+
+        if (uangDibayar < total) {
+            throw new IllegalArgumentException("Uang pembayaran tidak mencukupi.");
         }
 
         this.idTransaksi = idTransaksi;
         this.tanggal = LocalDateTime.now();
-        this.daftarDetail = new ArrayList<>();
-        this.total = keranjang.hitungTotal();
         this.uangDibayar = uangDibayar;
-
-        if (uangDibayar < total) {
-            throw new IllegalArgumentException(
-                    "Uang pembayaran tidak mencukupi."
-            );
-        }
-
         this.kembalian = uangDibayar - total;
+
+        this.daftarDetail = new ArrayList<>();
 
         for (ItemDiKeranjang item : keranjang.getDaftarItem()) {
             daftarDetail.add(new DetailTransaksi(item));

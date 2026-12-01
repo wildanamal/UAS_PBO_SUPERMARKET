@@ -1,4 +1,3 @@
-
 package Model;
 
 import java.util.ArrayList;
@@ -13,11 +12,12 @@ public class Keranjang {
     }
 
     public void tambahProduk(Produk produk, int jumlah) {
+        if (produk == null) {
+            throw new IllegalArgumentException("Produk tidak boleh kosong.");
+        }
 
         if (jumlah <= 0) {
-            throw new IllegalArgumentException(
-                    "Jumlah produk harus lebih dari 0."
-            );
+            throw new IllegalArgumentException("Jumlah produk harus lebih dari 0.");
         }
 
         for (ItemDiKeranjang item : daftarItem) {
