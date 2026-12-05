@@ -1,0 +1,129 @@
+package service;
+
+import exception.KasirException;
+import model.ItemKeranjang;
+import model.Keranjang;
+import model.Produk;
+import model.Transaksi;
+import storage.PenyimpananData;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class KasirService {
+
+    private final PenyimpananData db;
+    private final Keranjang keranjang = new Keranjang();
+
+    public KasirService(PenyimpananData db) {
+        if (db == null) {
+            throw new IllegalArgumentException("PenyimpananData tidak boleh kosong.");
+        }
+        this.db = db;
+    }
+
+    public List<Produk> getSemuaProduk() throws KasirException {
+        return db.ambilSemuaProduk();
+    }
+
+    public List<Produk> cariProduk(String keyword) throws KasirException {
+        List<Produk> semua = db.ambilSemuaProduk();
+        if (keyword == null || keyword.isBlank()) {
+            return semua;
+        }
+        String filter = keyword.trim().toLowerCase();
+        List<Produk> hasil = new ArrayList<>();
+        for (Produk p : semua) {
+            if (p.getId().toLowerCase().contains(filter) || p.getNama().toLowerCase().contains(filter)) {
+                hasil.add(p);
+            }
+        }
+        return hasil;
+    }
+
+    public void simpanProduk(Produk p) throws KasirException {
+        if (p == null) {
+            throw new KasirException("Data produk tidak boleh kosong.");
+        }
+        db.simpanProduk(p);
+    }
+
+    public void hapusProduk(String id) throws KasirException {
+        db.hapusProduk(id);
+    }
+
+    public void tambahStok(String id, int qty) throws KasirException {
+        Produk produk = ambilProdukWajibAda(id);
+        produk.tambahStok(qty);
+        db.simpanProduk(produk);
+    }
+
+    public Keranjang getKeranjang() {
+        return keranjang;
+    }
+
+    public void tambahKeKeranjang(String idProduk, int qty) throws KasirException {
+        Produk produk = ambilProdukWajibAda(idProduk);
+        keranjang.tambah(produk, qty);
+    }
+
+    public void ubahJumlahKeranjang(String idProduk, int qty) throws KasirException {
+        Produk produk = ambilProdukWajibAda(idProduk);
+        if (produk.isKedaluwarsa()) {
+            throw new KasirException("Produk '" + produk.getNama() + "' sudah kedaluwarsa.");
+        }
+        if (!produk.cekStokCukup(qty)) {
+            throw new KasirException("Stok produk '" + produk.getNama() + "' tidak mencukupi. Tersedia: " + produk.getStok());
+        }
+        keranjang.ubahJumlah(produk.getId(), qty);
+    }
+
+    public void hapusDariKeranjang(String idProduk) throws KasirException {
+        keranjang.hapus(idProduk);
+    }
+
+    public void kosongkanKeranjang() {
+        keranjang.kosongkan();
+    }
+
+    public Transaksi checkout(double uangBayar) throws KasirException {
+        if (keranjang.isKosong()) {
+            throw new KasirException("Keranjang masih kosong. Tambahkan barang sebelum checkout.");
+        }
+
+        List<ItemKeranjang> itemValid = new ArrayList<>();
+        for (ItemKeranjang item : keranjang.getDaftarItem()) {
+            Produk produkTerbaru = ambilProdukWajibAda(item.getProduk().getId());
+            if (produkTerbaru.isKedaluwarsa()) {
+                throw new KasirException("Produk '" + produkTerbaru.getNama() + "' sudah kedaluwarsa.");
+            }
+            if (!produkTerbaru.cekStokCukup(item.getJumlah())) {
+                throw new KasirException(
+                        "Stok produk '" + produkTerbaru.getNama() + "' tidak mencukupi. Tersedia: " + produkTerbaru.getStok()
+                );
+            }
+            itemValid.add(new ItemKeranjang(produkTerbaru, item.getJumlah()));
+        }
+
+        String noTrx = db.buatNomorTransaksiBerikutnya();
+        Transaksi trx = new Transaksi(noTrx, itemValid, uangBayar);
+        db.simpanTransaksiDanKurangiStok(trx);
+        keranjang.kosongkan();
+        return trx;
+    }
+
+    public List<Transaksi> getRiwayatTransaksi() throws KasirException {
+        return db.ambilSemuaTransaksi();
+    }
+
+    private Produk ambilProdukWajibAda(String id) throws KasirException {
+        if (id == null || id.isBlank()) {
+            throw new KasirException("ID produk tidak boleh kosong.");
+        }
+        Produk produk = db.cariProdukById(id.trim());
+        if (produk == null) {
+            throw new KasirException("Produk dengan ID '" + id.trim() + "' tidak ditemukan.");
+        }
+        return produk;
+    }
+}
