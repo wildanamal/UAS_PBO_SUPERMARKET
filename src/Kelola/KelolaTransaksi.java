@@ -1,4 +1,3 @@
-
 package Kelola;
 
 import Model.TransaksiPenjualan;
@@ -31,7 +30,7 @@ public class KelolaTransaksi {
     }
 
     // Mencari transaksi berdasarkan ID
-    public TransaksiPenjualan cariTransaksi(int id) {
+    public TransaksiPenjualan cariTransaksi(String id) {
         for (TransaksiPenjualan transaksi : daftarTransaksi) {
             if (transaksi.getIdTransaksi() == id) {
                 return transaksi;

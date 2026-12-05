@@ -41,7 +41,7 @@ public class KelolaStok {
     }
 
     // Memeriksa ketersediaan stok produk
-    public boolean cekKetersediaanStok(Produk produk, int jumlah) {
+    public boolean cekStok(Produk produk, int jumlah) {
 
         if (produk == null || jumlah <= 0) {
             return false;

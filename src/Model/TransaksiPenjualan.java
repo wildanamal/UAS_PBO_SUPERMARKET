@@ -1,26 +1,29 @@
-
 package Model;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 public class TransaksiPenjualan {
 
-    private int idTransaksi;
-    private LocalDateTime tanggal;
+    private String idTransaksi;
+    private int tanggal;
     private ArrayList<DetailTransaksi> daftarDetail;
     private double total;
     private double uangDibayar;
     private double kembalian;
 
     public TransaksiPenjualan(
-            int idTransaksi,
+            String idTransaksi,
+            int tanggal,
             Keranjang keranjang,
             double uangDibayar
     ) {
-        if (idTransaksi <= 0) {
-            throw new IllegalArgumentException("ID transaksi harus lebih dari 0.");
+        if (idTransaksi == null || idTransaksi.trim().isEmpty()) {
+            throw new IllegalArgumentException("ID transaksi tidak boleh kosong.");
+        }
+
+        if (tanggal <= 0) {
+            throw new IllegalArgumentException("Tanggal transaksi tidak valid.");
         }
 
         if (keranjang == null || keranjang.isKosong()) {
@@ -34,7 +37,7 @@ public class TransaksiPenjualan {
         }
 
         this.idTransaksi = idTransaksi;
-        this.tanggal = LocalDateTime.now();
+        this.tanggal = tanggal;
         this.uangDibayar = uangDibayar;
         this.kembalian = uangDibayar - total;
 
@@ -45,11 +48,11 @@ public class TransaksiPenjualan {
         }
     }
 
-    public int getIdTransaksi() {
+    public String getIdTransaksi() {
         return idTransaksi;
     }
 
-    public LocalDateTime getTanggal() {
+    public int getTanggal() {
         return tanggal;
     }
 
