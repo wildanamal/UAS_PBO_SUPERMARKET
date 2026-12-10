@@ -47,25 +47,25 @@ public abstract class Produk {
         this.stok = validasiStok(stok);
     }
 
-    public void tambahStok(int qty) throws KasirException {
-        if (qty <= 0) {
+    public void tambahStok(int jumlah) throws KasirException {
+        if (jumlah <= 0) {
             throw new KasirException("Jumlah penambahan stok harus lebih dari 0.");
         }
-        this.stok += qty;
+        this.stok += jumlah;
     }
 
-    public void kurangiStok(int qty) throws KasirException {
-        if (qty <= 0) {
+    public void kurangiStok(int jumlah) throws KasirException {
+        if (jumlah <= 0) {
             throw new KasirException("Jumlah pengurangan stok harus lebih dari 0.");
         }
-        if (qty > this.stok) {
+        if (jumlah > this.stok) {
             throw new KasirException("Stok produk '" + nama + "' tidak mencukupi. Tersedia: " + this.stok);
         }
-        this.stok -= qty;
+        this.stok -= jumlah;
     }
 
-    public boolean cekStokCukup(int qty) {
-        return qty > 0 && this.stok >= qty;
+    public boolean cekStokCukup(int jumlah) {
+        return jumlah > 0 && this.stok >= jumlah;
     }
 
     public boolean isKedaluwarsa() {

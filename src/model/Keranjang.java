@@ -10,29 +10,29 @@ public class Keranjang {
 
     private final List<ItemKeranjang> daftarItem = new ArrayList<>();
 
-    public void tambah(Produk produk, int qty) throws KasirException {
+    public void tambah(Produk produk, int jumlah) throws KasirException {
+
         if (produk == null) {
             throw new KasirException("Produk tidak boleh kosong.");
         }
-        if (qty <= 0) {
-            throw new KasirException("Kuantitas pembelian harus lebih dari 0.");
+        if (jumlah <= 0) {
+            throw new KasirException("Jumlah pembelian harus lebih dari 0.");
         }
         if (produk.isKedaluwarsa()) {
             throw new KasirException("Produk '" + produk.getNama() + "' sudah kedaluwarsa dan tidak dapat dijual.");
         }
 
         ItemKeranjang itemAda = cariItem(produk.getId());
-        int totalQty = qty + (itemAda != null ? itemAda.getJumlah() : 0);
-        if (!produk.cekStokCukup(totalQty)) {
+        int totalJumlah = jumlah + (itemAda != null ? itemAda.getJumlah() : 0);
+        if (!produk.cekStokCukup(totalJumlah)) {
             throw new KasirException(
-                    "Stok produk '" + produk.getNama() + "' tidak mencukupi. Tersedia: " + produk.getStok()
-            );
+                    "Stok produk '" + produk.getNama() + "' tidak mencukupi. Tersedia: " + produk.getStok());
         }
 
         if (itemAda != null) {
-            itemAda.setJumlah(totalQty);
+            itemAda.setJumlah(totalJumlah);
         } else {
-            daftarItem.add(new ItemKeranjang(produk, qty));
+            daftarItem.add(new ItemKeranjang(produk, jumlah));
         }
     }
 
@@ -41,17 +41,19 @@ public class Keranjang {
         if (item == null) {
             throw new KasirException("Produk '" + idProduk + "' tidak ada di keranjang.");
         }
+
         if (jumlahBaru <= 0) {
             throw new KasirException("Jumlah barang harus lebih dari 0.");
         }
+
         if (item.getProduk().isKedaluwarsa()) {
             throw new KasirException("Produk '" + item.getProduk().getNama() + "' sudah kedaluwarsa.");
         }
+
         if (!item.getProduk().cekStokCukup(jumlahBaru)) {
             throw new KasirException(
                     "Stok produk '" + item.getProduk().getNama()
-                            + "' tidak mencukupi. Tersedia: " + item.getProduk().getStok()
-            );
+                            + "' tidak mencukupi. Tersedia: " + item.getProduk().getStok());
         }
         item.setJumlah(jumlahBaru);
     }

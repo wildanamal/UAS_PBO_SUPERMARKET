@@ -52,9 +52,9 @@ public class KasirService {
         db.hapusProduk(id);
     }
 
-    public void tambahStok(String id, int qty) throws KasirException {
+    public void tambahStok(String id, int jumlah) throws KasirException {
         Produk produk = ambilProdukWajibAda(id);
-        produk.tambahStok(qty);
+        produk.tambahStok(jumlah);
         db.simpanProduk(produk);
     }
 
@@ -62,20 +62,20 @@ public class KasirService {
         return keranjang;
     }
 
-    public void tambahKeKeranjang(String idProduk, int qty) throws KasirException {
+    public void tambahKeKeranjang(String idProduk, int jumlah) throws KasirException {
         Produk produk = ambilProdukWajibAda(idProduk);
-        keranjang.tambah(produk, qty);
+        keranjang.tambah(produk, jumlah);
     }
 
-    public void ubahJumlahKeranjang(String idProduk, int qty) throws KasirException {
+    public void ubahJumlahKeranjang(String idProduk, int jumlah) throws KasirException {
         Produk produk = ambilProdukWajibAda(idProduk);
         if (produk.isKedaluwarsa()) {
             throw new KasirException("Produk '" + produk.getNama() + "' sudah kedaluwarsa.");
         }
-        if (!produk.cekStokCukup(qty)) {
+        if (!produk.cekStokCukup(jumlah)) {
             throw new KasirException("Stok produk '" + produk.getNama() + "' tidak mencukupi. Tersedia: " + produk.getStok());
         }
-        keranjang.ubahJumlah(produk.getId(), qty);
+        keranjang.ubahJumlah(produk.getId(), jumlah);
     }
 
     public void hapusDariKeranjang(String idProduk) throws KasirException {

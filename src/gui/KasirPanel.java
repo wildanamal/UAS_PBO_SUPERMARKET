@@ -36,7 +36,7 @@ public class KasirPanel extends JPanel {
     private final KasirService service;
 
     private final JTextField txtCari = new JTextField();
-    private final JTextField txtQty = new JTextField("1", 5);
+    private final JTextField txtJumlah = new JTextField("1", 5);
     private final JTextField txtBayar = new JTextField();
     private final JLabel lblTotal = new JLabel("Total Belanja: Rp0");
 
@@ -69,7 +69,7 @@ public class KasirPanel extends JPanel {
 
         // Model & Tabel Keranjang
         modelKeranjang = new DefaultTableModel(
-                new Object[]{"ID", "Nama", "Harga", "Qty", "Subtotal"}, 0
+                new Object[]{"ID", "Nama", "Harga", "Jumlah", "Subtotal"}, 0
         ) {
             private static final long serialVersionUID = 1L;
 
@@ -108,8 +108,8 @@ public class KasirPanel extends JPanel {
         JButton btnTambah = new JButton("Tambah ke Keranjang");
         btnTambah.setFont(new Font("SansSerif", Font.BOLD, 12));
         btnTambah.addActionListener(e -> onTambah());
-        panelTambah.add(new JLabel("Qty:"));
-        panelTambah.add(txtQty);
+        panelTambah.add(new JLabel("Jumlah:"));
+        panelTambah.add(txtJumlah);
         panelTambah.add(btnTambah);
 
         panel.add(panelCari, BorderLayout.NORTH);
@@ -225,24 +225,24 @@ public class KasirPanel extends JPanel {
             tampilPeringatan("Pilih produk di katalog sebelah kiri terlebih dahulu.");
             return;
         }
-        String teksQty = txtQty.getText().trim();
-        if (teksQty.isEmpty()) {
-            tampilPeringatan("Kuantitas (Qty) wajib diisi.");
+        String teksJumlah = txtJumlah.getText().trim();
+        if (teksJumlah.isEmpty()) {
+            tampilPeringatan("Jumlah barang wajib diisi.");
             return;
         }
 
-        int qty;
+        int jumlah;
         try {
-            qty = Integer.parseInt(teksQty);
+            jumlah = Integer.parseInt(teksJumlah);
         } catch (NumberFormatException ex) {
-            tampilPeringatan("Qty harus berupa bilangan bulat yang valid.");
+            tampilPeringatan("Jumlah harus berupa bilangan bulat yang valid.");
             return;
         }
 
         String idProduk = String.valueOf(modelProduk.getValueAt(baris, 0));
         try {
-            service.tambahKeKeranjang(idProduk, qty);
-            txtQty.setText("1");
+            service.tambahKeKeranjang(idProduk, jumlah);
+            txtJumlah.setText("1");
             muatTabelKeranjang();
         } catch (KasirException ex) {
             tampilPeringatan(ex.getMessage());
