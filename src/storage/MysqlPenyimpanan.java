@@ -231,6 +231,34 @@ public class MysqlPenyimpanan implements PenyimpananData {
     }
 
     @Override
+    public String buatIdProdukBerikutnya() throws KasirException {
+        int maxUrutan = 0;
+        String sql = "SELECT id FROM products";
+        try (Connection conn = bukaKoneksi();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                String id = rs.getString("id");
+                if (id != null) {
+                    String bersih = id.trim().toUpperCase();
+                    if (bersih.startsWith("P") && bersih.length() > 1) {
+                        String angka = bersih.substring(1);
+                        if (angka.matches("\\d+")) {
+                            int nomor = Integer.parseInt(angka);
+                            if (nomor > maxUrutan) {
+                                maxUrutan = nomor;
+                            }
+                        }
+                    }
+                }
+            }
+            return String.format("P%03d", maxUrutan + 1);
+        } catch (SQLException e) {
+            throw new KasirException("Gagal membuat ID produk berikutnya: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
     public void simpanProduk(Produk produk) throws KasirException {
         if (produk == null) {
             throw new KasirException("Produk yang akan disimpan tidak boleh kosong.");
@@ -366,40 +394,88 @@ public class MysqlPenyimpanan implements PenyimpananData {
 
     @Override
     public List<Transaksi> ambilSemuaTransaksi() throws KasirException {
+        return ambilTransaksiInternal(null, null);
+    }
+
+    @Override
+    public List<Transaksi> ambilTransaksiByRentangTanggal(LocalDate tanggalMulai, LocalDate tanggalSelesai)
+            throws KasirException {
+        if (tanggalMulai == null || tanggalSelesai == null) {
+            throw new KasirException("Rentang tanggal transaksi tidak boleh kosong.");
+        }
+        if (tanggalSelesai.isBefore(tanggalMulai)) {
+            throw new KasirException("Tanggal selesai tidak boleh lebih awal dari tanggal mulai.");
+        }
+        return ambilTransaksiInternal(tanggalMulai, tanggalSelesai);
+    }
+
+    private List<Transaksi> ambilTransaksiInternal(LocalDate tanggalMulai, LocalDate tanggalSelesai)
+            throws KasirException {
+        boolean pakaiFilter = (tanggalMulai != null && tanggalSelesai != null);
+        Timestamp mulaiTs = pakaiFilter ? Timestamp.valueOf(tanggalMulai.atStartOfDay()) : null;
+        Timestamp batasAkhirTs = pakaiFilter ? Timestamp.valueOf(tanggalSelesai.plusDays(1).atStartOfDay()) : null;
+
         List<Transaksi> hasil = new ArrayList<>();
         try (Connection conn = bukaKoneksi()) {
             Map<String, List<ItemKeranjang>> petaItem = new HashMap<>();
-            String sqlItems = "SELECT no_trx, id_produk, nama_produk, harga_satuan, jumlah FROM transaction_items ORDER BY id ASC";
-            try (PreparedStatement ps = conn.prepareStatement(sqlItems);
-                 ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    String noTrx = rs.getString("no_trx");
-                    Produk snapshot = new ProdukUmum(
-                            rs.getString("id_produk"),
-                            rs.getString("nama_produk"),
-                            rs.getDouble("harga_satuan"),
-                            0
-                    );
-                    petaItem.computeIfAbsent(noTrx, k -> new ArrayList<>())
-                            .add(new ItemKeranjang(snapshot, rs.getInt("jumlah")));
+            String sqlItems = pakaiFilter
+                    ? """
+                      SELECT ti.no_trx, ti.id_produk, ti.nama_produk, ti.harga_satuan, ti.jumlah
+                      FROM transaction_items ti
+                      JOIN transactions t ON ti.no_trx = t.no_trx
+                      WHERE t.tanggal >= ? AND t.tanggal < ?
+                      ORDER BY ti.id ASC
+                      """
+                    : "SELECT no_trx, id_produk, nama_produk, harga_satuan, jumlah FROM transaction_items ORDER BY id ASC";
+
+            try (PreparedStatement ps = conn.prepareStatement(sqlItems)) {
+                if (pakaiFilter) {
+                    ps.setTimestamp(1, mulaiTs);
+                    ps.setTimestamp(2, batasAkhirTs);
+                }
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        String noTrx = rs.getString("no_trx");
+                        Produk snapshot = new ProdukUmum(
+                                rs.getString("id_produk"),
+                                rs.getString("nama_produk"),
+                                rs.getDouble("harga_satuan"),
+                                0
+                        );
+                        petaItem.computeIfAbsent(noTrx, k -> new ArrayList<>())
+                                .add(new ItemKeranjang(snapshot, rs.getInt("jumlah")));
+                    }
                 }
             }
 
-            String sqlTrx = "SELECT no_trx, tanggal, total, bayar, kembalian FROM transactions ORDER BY tanggal DESC, no_trx DESC";
-            try (PreparedStatement ps = conn.prepareStatement(sqlTrx);
-                 ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    String noTrx = rs.getString("no_trx");
-                    List<ItemKeranjang> items = petaItem.get(noTrx);
-                    if (items != null && !items.isEmpty()) {
-                        hasil.add(new Transaksi(
-                                noTrx,
-                                rs.getTimestamp("tanggal").toLocalDateTime(),
-                                items,
-                                rs.getDouble("total"),
-                                rs.getDouble("bayar"),
-                                rs.getDouble("kembalian")
-                        ));
+            String sqlTrx = pakaiFilter
+                    ? """
+                      SELECT no_trx, tanggal, total, bayar, kembalian
+                      FROM transactions
+                      WHERE tanggal >= ? AND tanggal < ?
+                      ORDER BY tanggal DESC, no_trx DESC
+                      """
+                    : "SELECT no_trx, tanggal, total, bayar, kembalian FROM transactions ORDER BY tanggal DESC, no_trx DESC";
+
+            try (PreparedStatement ps = conn.prepareStatement(sqlTrx)) {
+                if (pakaiFilter) {
+                    ps.setTimestamp(1, mulaiTs);
+                    ps.setTimestamp(2, batasAkhirTs);
+                }
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        String noTrx = rs.getString("no_trx");
+                        List<ItemKeranjang> items = petaItem.get(noTrx);
+                        if (items != null && !items.isEmpty()) {
+                            hasil.add(new Transaksi(
+                                    noTrx,
+                                    rs.getTimestamp("tanggal").toLocalDateTime(),
+                                    items,
+                                    rs.getDouble("total"),
+                                    rs.getDouble("bayar"),
+                                    rs.getDouble("kembalian")
+                            ));
+                        }
                     }
                 }
             }

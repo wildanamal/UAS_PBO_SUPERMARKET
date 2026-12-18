@@ -18,6 +18,7 @@ import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -42,7 +43,9 @@ public class ProdukPanel extends JPanel {
 
     private final DefaultTableModel modelProduk;
     private final JTable tblProduk;
+    private final JButton btnSimpan = new JButton("Tambah Produk");
     private List<Produk> daftarProduk = new ArrayList<>();
+    private String idProdukTerpilih = null;
 
     public ProdukPanel(KasirService service) {
         this.service = service;
@@ -62,12 +65,16 @@ public class ProdukPanel extends JPanel {
         gbc.insets = new Insets(5, 6, 5, 6);
         gbc.fill = GridBagConstraints.HORIZONTAL;
 
+        txtId.setEditable(false);
+        txtId.setBackground(new Color(241, 245, 249));
+        txtId.setToolTipText("ID dibuat otomatis secara berurutan saat menambah produk baru");
+
         txtTglExp.setToolTipText("Format: YYYY-MM-DD (contoh: 2026-12-31)");
         txtTglExp.setEnabled(false);
         cmbJenis.addActionListener(e -> perbaruiStatusTanggal());
 
         // Baris 0: ID | Nama
-        tambahField(panelForm, gbc, 0, 0, "ID Produk:", txtId);
+        tambahField(panelForm, gbc, 0, 0, "ID Produk (Otomatis):", txtId);
         tambahField(panelForm, gbc, 2, 0, "Nama Produk:", txtNama);
 
         // Baris 1: Jenis | Tgl Kedaluwarsa
@@ -80,10 +87,9 @@ public class ProdukPanel extends JPanel {
 
         // Baris Tombol
         JPanel panelTombol = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
-        JButton btnSimpan = new JButton("Simpan Produk");
         JButton btnTambahStok = new JButton("Tambah Stok");
         JButton btnHapus = new JButton("Hapus Produk");
-        JButton btnReset = new JButton("Reset Form");
+        JButton btnReset = new JButton("Produk Baru / Reset");
 
         btnSimpan.addActionListener(e -> onSimpan());
         btnTambahStok.addActionListener(e -> onTambahStok());
@@ -168,8 +174,19 @@ public class ProdukPanel extends JPanel {
                         p.getInfo()
                 });
             }
+            if (idProdukTerpilih == null) {
+                perbaruiPreviewIdBaru();
+            }
         } catch (KasirException ex) {
             tampilPeringatan(ex.getMessage());
+        }
+    }
+
+    private void perbaruiPreviewIdBaru() {
+        try {
+            txtId.setText(service.buatIdProdukBerikutnya() + " (Otomatis)");
+        } catch (KasirException ex) {
+            txtId.setText("(Otomatis)");
         }
     }
 
@@ -179,7 +196,9 @@ public class ProdukPanel extends JPanel {
             return;
         }
         Produk p = daftarProduk.get(baris);
+        idProdukTerpilih = p.getId();
         txtId.setText(p.getId());
+        btnSimpan.setText("Simpan Perubahan");
         txtNama.setText(p.getNama());
         txtHarga.setText(p.getHarga() == Math.floor(p.getHarga())
                 ? String.format("%.0f", p.getHarga())
@@ -198,13 +217,12 @@ public class ProdukPanel extends JPanel {
     }
 
     private void onSimpan() {
-        String id = txtId.getText().trim();
         String nama = txtNama.getText().trim();
         String teksHarga = txtHarga.getText().trim();
         String teksStok = txtStok.getText().trim();
 
-        if (id.isEmpty() || nama.isEmpty() || teksHarga.isEmpty() || teksStok.isEmpty()) {
-            tampilPeringatan("ID, Nama, Harga, dan Stok wajib diisi.");
+        if (nama.isEmpty() || teksHarga.isEmpty() || teksStok.isEmpty()) {
+            tampilPeringatan("Nama, Harga, dan Stok wajib diisi.");
             return;
         }
 
@@ -219,6 +237,9 @@ public class ProdukPanel extends JPanel {
         }
 
         try {
+            boolean modeTambah = (idProdukTerpilih == null);
+            String id = modeTambah ? service.buatIdProdukBerikutnya() : idProdukTerpilih;
+
             Produk produk;
             if ("Kedaluwarsa".equals(cmbJenis.getSelectedItem())) {
                 String teksTgl = txtTglExp.getText().trim();
@@ -239,7 +260,11 @@ public class ProdukPanel extends JPanel {
             }
 
             service.simpanProduk(produk);
-            JOptionPane.showMessageDialog(this, "Produk '" + produk.getNama() + "' berhasil disimpan.");
+            String aksi = modeTambah ? "ditambahkan" : "diperbarui";
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Produk '" + produk.getNama() + "' (ID: " + produk.getId() + ") berhasil " + aksi + "."
+            );
             resetForm();
             muatData();
         } catch (KasirException ex) {
@@ -248,11 +273,11 @@ public class ProdukPanel extends JPanel {
     }
 
     private void onTambahStok() {
-        String id = txtId.getText().trim();
-        if (id.isEmpty()) {
-            tampilPeringatan("Pilih produk dari tabel atau isi ID produk terlebih dahulu.");
+        if (idProdukTerpilih == null) {
+            tampilPeringatan("Pilih produk dari tabel terlebih dahulu.");
             return;
         }
+        String id = idProdukTerpilih;
 
         String input = JOptionPane.showInputDialog(
                 this,
@@ -275,6 +300,7 @@ public class ProdukPanel extends JPanel {
         try {
             service.tambahStok(id, tambahan);
             JOptionPane.showMessageDialog(this, "Stok produk '" + id + "' berhasil ditambahkan.");
+            resetForm();
             muatData();
         } catch (KasirException ex) {
             tampilPeringatan(ex.getMessage());
@@ -282,11 +308,11 @@ public class ProdukPanel extends JPanel {
     }
 
     private void onHapus() {
-        String id = txtId.getText().trim();
-        if (id.isEmpty()) {
-            tampilPeringatan("Pilih produk yang ingin dihapus terlebih dahulu.");
+        if (idProdukTerpilih == null) {
+            tampilPeringatan("Pilih produk dari tabel yang ingin dihapus terlebih dahulu.");
             return;
         }
+        String id = idProdukTerpilih;
 
         int konfirmasi = JOptionPane.showConfirmDialog(
                 this,
@@ -309,7 +335,8 @@ public class ProdukPanel extends JPanel {
     }
 
     private void resetForm() {
-        txtId.setText("");
+        idProdukTerpilih = null;
+        btnSimpan.setText("Tambah Produk");
         txtNama.setText("");
         cmbJenis.setSelectedItem("Umum");
         txtHarga.setText("");
@@ -317,6 +344,7 @@ public class ProdukPanel extends JPanel {
         txtTglExp.setText("");
         txtTglExp.setEnabled(false);
         tblProduk.clearSelection();
+        perbaruiPreviewIdBaru();
     }
 
     private void tampilPeringatan(String pesan) {

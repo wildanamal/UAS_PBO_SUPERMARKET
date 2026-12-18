@@ -7,6 +7,10 @@ import model.Produk;
 import model.Transaksi;
 import storage.PenyimpananData;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -39,6 +43,10 @@ public class KasirService {
             }
         }
         return hasil;
+    }
+
+    public String buatIdProdukBerikutnya() throws KasirException {
+        return db.buatIdProdukBerikutnya();
     }
 
     public void simpanProduk(Produk p) throws KasirException {
@@ -114,6 +122,35 @@ public class KasirService {
 
     public List<Transaksi> getRiwayatTransaksi() throws KasirException {
         return db.ambilSemuaTransaksi();
+    }
+
+    public List<Transaksi> getRiwayatTransaksiMingguan(LocalDate tanggalAcuan) throws KasirException {
+        LocalDate acuan = (tanggalAcuan != null) ? tanggalAcuan : LocalDate.now();
+        LocalDate mulaiMinggu = acuan.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate akhirMinggu = acuan.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
+        return db.ambilTransaksiByRentangTanggal(mulaiMinggu, akhirMinggu);
+    }
+
+    public List<Transaksi> getRiwayatTransaksiBulanan(int tahun, int bulan) throws KasirException {
+        YearMonth ym = YearMonth.of(tahun, bulan);
+        return db.ambilTransaksiByRentangTanggal(ym.atDay(1), ym.atEndOfMonth());
+    }
+
+    public List<Transaksi> getRiwayatTransaksiTahunan(int tahun) throws KasirException {
+        LocalDate awalTahun = LocalDate.of(tahun, 1, 1);
+        LocalDate akhirTahun = LocalDate.of(tahun, 12, 31);
+        return db.ambilTransaksiByRentangTanggal(awalTahun, akhirTahun);
+    }
+
+    public double hitungTotalPendapatan(List<Transaksi> daftarTransaksi) {
+        if (daftarTransaksi == null) {
+            return 0;
+        }
+        double total = 0;
+        for (Transaksi trx : daftarTransaksi) {
+            total += trx.getTotal();
+        }
+        return total;
     }
 
     private Produk ambilProdukWajibAda(String id) throws KasirException {
